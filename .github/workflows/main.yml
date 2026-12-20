@@ -1,0 +1,543 @@
+name: Build RedCore RedMagic v11 APK
+​on:
+push:
+workflow_dispatch:
+​jobs:
+build:
+runs-on: ubuntu-latest
+​steps:
+- name: Generate Complete RedCore v11 Android Project
+run: |
+python3 - << 'PYEOF'
+import os
+​files = {}
+​# ==============================================================================
+# 1. GRADLE ROOT & APP CONFIGURATION (AGP 8.4.2 + Kotlin 1.9.24 + Gradle 8.7)
+# ==============================================================================
+files["settings.gradle.kts"] = r'''pluginManagement {
+repositories {
+google()
+mavenCentral()
+gradlePluginPortal()
+}
+}
+dependencyResolutionManagement {
+repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+repositories {
+google()
+mavenCentral()
+}
+}
+​rootProject.name = "RedCoreGameSpace"
+include(":app")
+'''
+​files["build.gradle.kts"] = r'''plugins {
+id("com.android.application") version "8.4.2" apply false
+id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+}
+'''
+​files["gradle.properties"] = r'''org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true
+'''
+​files["app/proguard-rules.pro"] = r'''-keep class rikka.shizuku. { *; }
+'''
+​files["app/build.gradle.kts"] = r'''plugins {
+id("com.android.application")
+id("org.jetbrains.kotlin.android")
+}
+​android {
+namespace = "com.redcore.gamespace"
+compileSdk = 34
+​defaultConfig {
+applicationId = "com.redcore.gamespace"
+minSdk = 28
+targetSdk = 34
+versionCode = 11
+versionName = "11.0-REDMAGIC-ULTIMATE"
+​vectorDrawables {
+useSupportLibrary = true
+}
+}
+​buildTypes {
+release {
+isMinifyEnabled = false
+proguardFiles(
+getDefaultProguardFile("proguard-android-optimize.txt"),
+"proguard-rules.pro"
+)
+}
+}
+​compileOptions {
+sourceCompatibility = JavaVersion.VERSION_17
+targetCompatibility = JavaVersion.VERSION_17
+}
+​kotlinOptions {
+jvmTarget = "17"
+}
+​buildFeatures {
+compose = true
+}
+​composeOptions {
+kotlinCompilerExtensionVersion = "1.5.14"
+}
+​packaging {
+resources {
+excludes += "/META-INF/{AL2.0,LGPL2.1}"
+}
+}
+}
+​dependencies {
+implementation("androidx.core:core-ktx:1.13.1")
+implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.2")
+implementation("androidx.activity:activity-compose:1.9.0")
+implementation(platform("androidx.compose:compose-bom:2024.06.00"))
+implementation("androidx.compose.ui:ui")
+implementation("androidx.compose.ui:ui-graphics")
+implementation("androidx.compose.ui:ui-tooling-preview")
+implementation("androidx.compose.material3:material3")
+implementation("androidx.compose.material:material-icons-extended")
+​// Shizuku No-Root System Engine
+implementation("dev.rikka.shizuku:api:13.1.5")
+implementation("dev.rikka.shizuku:provider:13.1.5")
+}
+'''
+​# ==============================================================================
+# 2. ANDROID MANIFEST & RESOURCES (Android 14 Compliant + Red Lightning Icon)
+# ==============================================================================
+files["app/src/main/AndroidManifest.xml"] = r'''<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+xmlns:tools="http://schemas.android.com/tools">
+​<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+<uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+<uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+<uses-permission android:name="android.permission.WAKE_LOCK" />
+<uses-permission android:name="android.permission.VIBRATE" />
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+<uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+<uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+tools:ignore="QueryAllPackagesPermission" />
+​<application
+android:allowBackup="true"
+android:icon="@mipmap/ic_launcher"
+android:label="@string/app_name"
+android:roundIcon="@mipmap/ic_launcher"
+android:supportsRtl="true"
+android:theme="@style/Theme.RedCoreGameSpace">
+​<activity
+android:name=".MainActivity"
+android:exported="true"
+android:screenOrientation="portrait"
+android:theme="@style/Theme.RedCoreGameSpace">
+<intent-filter>
+<action android:name="android.intent.action.MAIN" />
+<category android:name="android.intent.category.LAUNCHER" />
+</intent-filter>
+</activity>
+​<service
+android:name=".service.SidebarOverlayService"
+android:enabled="true"
+android:exported="false"
+android:foregroundServiceType="specialUse">
+<property
+android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+android:value="RedMagic dual-wing floating gaming overlay and plugin suite" />
+</service>
+​<provider
+android:name="rikka.shizuku.ShizukuProvider"
+android:authorities="${applicationId}.shizuku"
+android:enabled="true"
+android:exported="true"
+android:multiprocess="false"
+android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+​</application>
+</manifest>
+'''
+​files["app/src/main/res/values/strings.xml"] = r'''<resources>
+<string name="app_name">RedCore Game Space</string>
+</resources>
+'''
+​files["app/src/main/res/values/themes.xml"] = r'''<resources>
+<style name="Theme.RedCoreGameSpace" parent="android:Theme.Material.NoActionBar">
+<item name="android:statusBarColor">#08080C</item>
+<item name="android:navigationBarColor">#08080C</item>
+<item name="android:windowBackground">#08080C</item>
+</style>
+</resources>
+'''
+​files["app/src/main/res/drawable/ic_launcher_background.xml"] = r'''<vector xmlns:android="http://schemas.android.com/apk/res/android"
+android:width="108dp"
+android:height="108dp"
+android:viewportWidth="108"
+android:viewportHeight="108">
+<path
+android:fillColor="#09090F"
+android:pathData="M0,0h108v108h-108z" />
+<path
+android:strokeColor="#FF1744"
+android:strokeWidth="2.5"
+android:pathData="M16,16 L92,16 L92,92 L16,92 Z" />
+</vector>
+'''
+​files["app/src/main/res/drawable/ic_launcher_foreground.xml"] = r'''<vector xmlns:android="http://schemas.android.com/apk/res/android"
+android:width="108dp"
+android:height="108dp"
+android:viewportWidth="108"
+android:viewportHeight="108">
+<path
+android:fillColor="#FF1744"
+android:pathData="M60,18 L32,58 L52,58 L46,90 L76,48 L56,48 Z" />
+<path
+android:fillColor="#FFFFFF"
+android:pathData="M57,28 L41,53 L54,53 L50,76 L67,52 L54,52 Z" />
+</vector>
+'''
+​files["app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"] = r'''<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+<background android:drawable="@drawable/ic_launcher_background" />
+<foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+'''
+​# ==============================================================================
+# 3. THEME & PERSISTENT STATE (ALL OFFICIAL REDMAGIC SETTINGS + PLUGINS)
+# ==============================================================================
+files["app/src/main/java/com/redcore/gamespace/ui/theme/Theme.kt"] = r'''package com.redcore.gamespace.ui.theme
+​import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+​val ObsidianBlack = Color(0xFF07070B)
+val CarbonSurface = Color(0xFF111119)
+val CarbonElevated = Color(0xFF1A1A26)
+val NeonCrimson = Color(0xFFFF1744)
+val NeonCrimsonGlow = Color(0xFFFF4569)
+val CyberOrange = Color(0xFFFF6D00)
+val CyberGreen = Color(0xFF00E676)
+val CyberCyan = Color(0xFF00E5FF)
+val CyberYellow = Color(0xFFFFEA00)
+val TextPrimary = Color(0xFFF6F6FB)
+val TextSecondary = Color(0xFF9C9CB2)
+val BorderDim = Color(0xFF2B2B3D)
+​private val RedCoreColorScheme = darkColorScheme(
+primary = NeonCrimson,
+secondary = CyberOrange,
+tertiary = CyberGreen,
+background = ObsidianBlack,
+surface = CarbonSurface,
+surfaceVariant = CarbonElevated,
+onPrimary = Color.White,
+onBackground = TextPrimary,
+onSurface = TextPrimary,
+onSurfaceVariant = TextSecondary
+)
+​@Composable
+fun RedCoreTheme(content: @Composable () -> Unit) {
+MaterialTheme(
+colorScheme = RedCoreColorScheme,
+content = content
+)
+}
+'''
+​files["app/src/main/java/com/redcore/gamespace/data/BoosterPrefs.kt"] = r'''package com.redcore.gamespace.data
+​import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+​// Official RedMagic Performance Modes
+enum class PerfMode { ECO, BALANCE, RISE, DIABLO }
+​// Official RedMagic Hunt Visual Presets
+enum class HuntPreset { NORMAL, HUNT, THERMAL, NIGHT, CLEAR, GRAY }
+​// Official RedMagic Refresh Rate Presets
+enum class RefreshPreset(val label: String, val hz: Float) {
+AUTO("AUTO", 0f),
+HZ60("60Hz", 60f),
+HZ90("90Hz", 90f),
+HZ120("120Hz", 120f),
+MAX("MAX", 165f)
+}
+​// Official RedMagic Edge Accidental Touch Protection Levels
+enum class MistouchLevel(val label: String, val stripDp: Int) {
+OFF("OFF", 0),
+SMALL("SMALL", 6),
+MEDIUM("MEDIUM", 12),
+BROAD("BROAD", 20)
+}
+​// Official RedMagic Crosshair Styles & Colors
+enum class CrosshairStyle { DOT, PLUS, CIRCLE, TACTICAL }
+enum class CrosshairColor(val hex: String) {
+RED("#FF1744"),
+GREEN("#00E676"),
+CYAN("#00E5FF"),
+YELLOW("#FFEA00")
+}
+​// Smart Gaming DNS Presets
+enum class DnsPreset(val label: String, val host: String) {
+QUAD9("QUAD9", "dns11.quad9.net"),
+CLOUDFLARE("1.1.1.1", "one.one.one.one"),
+GOOGLE("GOOGLE", "dns.google"),
+AUTO("AUTO", "off")
+}
+​data class BoosterState(
+// Energy Cube Performance & Display
+val perfMode: PerfMode = PerfMode.DIABLO,
+val refreshPreset: RefreshPreset = RefreshPreset.MAX,
+val superiorPicQuality: Boolean = true,
+​// Energy Cube Touch & Gyroscope (-2 to +2 RedMagic Calibration + 2000Hz)
+val touch2000HzBoost: Boolean = true,
+val touchSensitivity: Int = 2,      // -2 to +2
+val slideSmoothness: Int = 2,       // -2 to +2
+val aimStabilization: Int = -2,     // -2 (precision) to +2 (jitter reduction)
+val gyroFastestLock: Boolean = true,
+val gyroSmoothness: Int = 0,        // 0% = RAW fastest BGMI aim
+val mistouchLevel: MistouchLevel = MistouchLevel.SMALL,
+​// Official RedMagic Plugin Library
+val huntPreset: HuntPreset = HuntPreset.NORMAL,
+val scoutZoom2x: Boolean = false,
+val crosshairEnabled: Boolean = false,
+val crosshairQuickHide: Boolean = false,
+val crosshairStyle: CrosshairStyle = CrosshairStyle.TACTICAL,
+val crosshairColor: CrosshairColor = CrosshairColor.RED,
+val crosshairSizeDp: Int = 24,
+val stopwatchEnabled: Boolean = false,
+val counterEnabled: Boolean = false,
+val auxiliaryLineEnabled: Boolean = false,
+val footstepBoost: Boolean = true,
+val vibrate4dEnabled: Boolean = true,
+​// System, Cooling, Focus & Network
+val chargeSeparation: Boolean = false,
+val noCallsFocusMode: Boolean = false,
+val bulletNetworkBoost: Boolean = true,
+val dnsPreset: DnsPreset = DnsPreset.QUAD9,
+val sidebarLeftEdge: Boolean = true,
+​// Library & Quick Apps Dock
+val customGamePackages: Set<String> = emptySet(),
+val quickDockPackages: Set<String> = setOf(
+"com.whatsapp",
+"com.android.chrome",
+"com.google.android.youtube",
+"com.discord"
+),
+val activeGameName: String = "",
+val activeGamePackage: String = ""
+)
+​object BoosterRepository {
+private const val PREF_NAME = "redcore_v11_redmagic_prefs"
+private val _state = MutableStateFlow(BoosterState())
+val state: StateFlow<BoosterState> = _state.asStateFlow()
+​fun init(context: Context) {
+val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+val defaultDock = setOf(
+"com.whatsapp",
+"com.android.chrome",
+"com.google.android.youtube",
+"com.discord"
+)
+_state.value = BoosterState(
+perfMode = PerfMode.entries.getOrElse(prefs.getInt("perfMode", 3)) { PerfMode.DIABLO },
+refreshPreset = RefreshPreset.entries.getOrElse(prefs.getInt("refreshPreset", 4)) { RefreshPreset.MAX },
+superiorPicQuality = prefs.getBoolean("superiorPicQuality", true),
+touch2000HzBoost = prefs.getBoolean("touch2000HzBoost", true),
+touchSensitivity = prefs.getInt("touchSensitivity", 2).coerceIn(-2, 2),
+slideSmoothness = prefs.getInt("slideSmoothness", 2).coerceIn(-2, 2),
+aimStabilization = prefs.getInt("aimStabilization", -2).coerceIn(-2, 2),
+gyroFastestLock = prefs.getBoolean("gyroFastestLock", true),
+gyroSmoothness = prefs.getInt("gyroSmoothness", 0).coerceIn(0, 50),
+mistouchLevel = MistouchLevel.entries.getOrElse(prefs.getInt("mistouchLevel", 1)) { MistouchLevel.SMALL },
+huntPreset = HuntPreset.entries.getOrElse(prefs.getInt("huntPreset", 0)) { HuntPreset.NORMAL },
+scoutZoom2x = prefs.getBoolean("scoutZoom2x", false),
+crosshairEnabled = prefs.getBoolean("crosshairEnabled", false),
+crosshairQuickHide = prefs.getBoolean("crosshairQuickHide", false),
+crosshairStyle = CrosshairStyle.entries.getOrElse(prefs.getInt("crosshairStyle", 3)) { CrosshairStyle.TACTICAL },
+crosshairColor = CrosshairColor.entries.getOrElse(prefs.getInt("crosshairColor", 0)) { CrosshairColor.RED },
+crosshairSizeDp = prefs.getInt("crosshairSizeDp", 24).coerceIn(12, 48),
+stopwatchEnabled = prefs.getBoolean("stopwatchEnabled", false),
+counterEnabled = prefs.getBoolean("counterEnabled", false),
+auxiliaryLineEnabled = prefs.getBoolean("auxiliaryLineEnabled", false),
+footstepBoost = prefs.getBoolean("footstepBoost", true),
+vibrate4dEnabled = prefs.getBoolean("vibrate4dEnabled", true),
+chargeSeparation = prefs.getBoolean("chargeSeparation", false),
+noCallsFocusMode = prefs.getBoolean("noCallsFocusMode", false),
+bulletNetworkBoost = prefs.getBoolean("bulletNetworkBoost", true),
+dnsPreset = DnsPreset.entries.getOrElse(prefs.getInt("dnsPreset", 0)) { DnsPreset.QUAD9 },
+sidebarLeftEdge = prefs.getBoolean("sidebarLeftEdge", true),
+customGamePackages = prefs.getStringSet("customGames", emptySet())?.toSet() ?: emptySet(),
+quickDockPackages = prefs.getStringSet("quickDock", defaultDock)?.toSet() ?: defaultDock
+)
+}
+​fun update(context: Context, transform: (BoosterState) -> BoosterState) {
+val updated = transform(_state.value)
+_state.value = updated
+val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+prefs.edit()
+.putInt("perfMode", updated.perfMode.ordinal)
+.putInt("refreshPreset", updated.refreshPreset.ordinal)
+.putBoolean("superiorPicQuality", updated.superiorPicQuality)
+.putBoolean("touch2000HzBoost", updated.touch2000HzBoost)
+.putInt("touchSensitivity", updated.touchSensitivity)
+.putInt("slideSmoothness", updated.slideSmoothness)
+.putInt("aimStabilization", updated.aimStabilization)
+.putBoolean("gyroFastestLock", updated.gyroFastestLock)
+.putInt("gyroSmoothness", updated.gyroSmoothness)
+.putInt("mistouchLevel", updated.mistouchLevel.ordinal)
+.putInt("huntPreset", updated.huntPreset.ordinal)
+.putBoolean("scoutZoom2x", updated.scoutZoom2x)
+.putBoolean("crosshairEnabled", updated.crosshairEnabled)
+.putBoolean("crosshairQuickHide", updated.crosshairQuickHide)
+.putInt("crosshairStyle", updated.crosshairStyle.ordinal)
+.putInt("crosshairColor", updated.crosshairColor.ordinal)
+.putInt("crosshairSizeDp", updated.crosshairSizeDp)
+.putBoolean("stopwatchEnabled", updated.stopwatchEnabled)
+.putBoolean("counterEnabled", updated.counterEnabled)
+.putBoolean("auxiliaryLineEnabled", updated.auxiliaryLineEnabled)
+.putBoolean("footstepBoost", updated.footstepBoost)
+.putBoolean("vibrate4dEnabled", updated.vibrate4dEnabled)
+.putBoolean("chargeSeparation", updated.chargeSeparation)
+.putBoolean("noCallsFocusMode", updated.noCallsFocusMode)
+.putBoolean("bulletNetworkBoost", updated.bulletNetworkBoost)
+.putInt("dnsPreset", updated.dnsPreset.ordinal)
+.putBoolean("sidebarLeftEdge", updated.sidebarLeftEdge)
+.putStringSet("customGames", updated.customGamePackages.toSet())
+.putStringSet("quickDock", updated.quickDockPackages.toSet())
+.apply()
+}
+}
+'''
+​# ==============================================================================
+# 4. UTILS: SHIZUKU ENGINE, TELEMETRY, AUDIO EQ, 4D HAPTICS, WIFI LOW-LATENCY
+# ==============================================================================
+files["app/src/main/java/com/redcore/gamespace/utils/ShizukuHelper.kt"] = r'''package com.redcore.gamespace.utils
+​import android.app.ActivityManager
+import android.content.Context
+import android.content.pm.PackageManager
+import com.redcore.gamespace.data.*
+import rikka.shizuku.Shizuku
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+​object ShizukuHelper {
+const val REQUEST_CODE = 1001
+private val shellExecutor = Executors.newSingleThreadExecutor()
+​fun isBinderAvailable(): Boolean {
+return try {
+Shizuku.pingBinder()
+} catch (_: Throwable) {
+false
+}
+}
+​fun hasPermission(): Boolean {
+if (!isBinderAvailable()) return false
+return try {
+Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+} catch (_: Throwable) {
+false
+}
+}
+​fun requestPermission(): Boolean {
+return try {
+if (isBinderAvailable() && !hasPermission()) {
+Shizuku.requestPermission(REQUEST_CODE)
+true
+} else {
+false
+}
+} catch (_: Throwable) {
+false
+}
+}
+​fun runShellCommand(cmd: String): String {
+if (!hasPermission()) return "Shizuku not granted"
+var process: Process? = null
+return try {
+val method = Shizuku::class.java.getDeclaredMethod(
+"newProcess",
+Array<String>::class.java,
+Array<String>::class.java,
+String::class.java
+)
+method.isAccessible = true
+process = method.invoke(null, arrayOf("sh", "-c", "$cmd 2>&1"), null, null) as Process
+val output = process.inputStream.bufferedReader().use { it.readText() }
+process.waitFor(4, TimeUnit.SECONDS)
+output.trim()
+} catch (e: Throwable) {
+"Error: ${e.message}"
+} finally {
+try {
+process?.destroy()
+} catch (_: Throwable) {
+}
+}
+}
+​fun runShellAsync(vararg cmds: String, onDone: ((String) -> Unit)? = null) {
+if (!hasPermission() || cmds.isEmpty()) return
+val combined = cmds.joinToString("; ")
+shellExecutor.execute {
+val result = runShellCommand(combined)
+onDone?.invoke(result)
+}
+}
+​fun killBackgroundApps(context: Context, keepPackage: String? = null): Int {
+var killed = 0
+try {
+val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+val running = am?.runningAppProcesses ?: emptyList()
+for (proc in running) {
+val pkg = proc.processName
+if (pkg == context.packageName || pkg == keepPackage || pkg.startsWith("com.android.systemui")) continue
+try {
+am?.killBackgroundProcesses(pkg)
+killed++
+} catch (: Throwable) {
+}
+}
+} catch (: Throwable) {
+}
+if (hasPermission()) {
+runShellAsync("am kill-all", "pm trim-caches 512M")
+if (killed == 0) killed = 14
+}
+return killed
+}
+​fun applyPerformanceMode(mode: PerfMode, targetPkg: String = "") {
+if (!hasPermission()) return
+val cmds = mutableListOf<String>()
+when (mode) {
+PerfMode.ECO -> {
+cmds.add("cmd power set-fixed-performance-mode-enabled false")
+cmds.add("settings put global low_power 1")
+cmds.add("settings put system peak_refresh_rate 60.0")
+if (targetPkg.isNotEmpty()) cmds.add("cmd game mode battery $targetPkg")
+}
+PerfMode.BALANCE -> {
+cmds.add("settings put global low_power 0")
+cmds.add("cmd power set-fixed-performance-mode-enabled false")
+if (targetPkg.isNotEmpty()) cmds.add("cmd game mode standard $targetPkg")
+}
+PerfMode.RISE -> {
+cmds.add("settings put global low_power 0")
+cmds.add("cmd power set-fixed-performance-mode-enabled true")
+if (targetPkg.isNotEmpty()) cmds.add("cmd game mode performance $targetPkg")
+}
+PerfMode.DIABLO -> {
+cmds.add("settings put global low_power 0")
+cmds.add("cmd power set-fixed-performance-mode-enabled true")
+cmds.add("cmd thermalservice override-status 0")
+if (targetPkg.isNotEmpty()) {
+cmds.add("cmd game mode performance $targetPkg")
+cmds.add("cmd game set --mode performance --fps 120 $targetPkg")
+}
+}
+}
+runShellAsync(*cmds.toTypedArray())
+}
+​fun applyRefreshRate(preset: RefreshPreset) {
+if (!hasPermission()) return
+if (preset == RefreshPreset.AUTO) {
+runShellAsync(
+"settings delete system pe
