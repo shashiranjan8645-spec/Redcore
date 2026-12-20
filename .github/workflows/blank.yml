@@ -9,7 +9,7 @@ jobs:
       - name: Unzip
         run: |
           sudo apt-get install -y unzip
-          unzip RedCore-GameSpace-v8-RedMagicUI.zip -d extracted
+          unzip RedCore-GameSpace-v10-Final.zip -d extracted
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -28,4 +28,3 @@ jobs:
         with:
           name: app-debug-apk
           path: extracted/app/build/outputs/apk/debug/app-debug.apk
-
