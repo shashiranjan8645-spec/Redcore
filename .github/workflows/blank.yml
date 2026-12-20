@@ -9,19 +9,23 @@ jobs:
       - name: Unzip
         run: |
           sudo apt-get install -y unzip
-          unzip RedCore-GameSpace-v4.zip -d extracted
+          unzip RedCore-GameSpace-v8-RedMagicUI.zip -d extracted
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.6'
       - name: Build
         run: |
           cd extracted
-          chmod +x gradlew || true
-          ./gradlew assembleDebug || gradle assembleDebug
+          gradle assembleDebug
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: extracted/app/build/outputs/apk/debug/app-debug.apk
+
